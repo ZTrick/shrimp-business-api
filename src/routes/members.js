@@ -51,13 +51,61 @@ router.get('/:id', (req, res) => {
 
 // 新增会员
 router.post('/', (req, res) => {
+  const { name, phone, level } = req.body;
+  
+  // 验证必填字段
+  if (!name || !phone) {
+    return res.status(400).json({ 
+      code: 400, 
+      message: '名字和手机号不能为空' 
+    });
+  }
+  
+  // 生成新的会员 ID
+  const newId = Math.max(...members.map(m => m.id), 0) + 1;
+  
+  // 确定会员状态和标签
+  let status = 'new';
+  let tag = '🆕 新客';
+  let tagType = 'new';
+  let tags = '新客';
+  
+  if (level === 'VIP') {
+    tagType = 'vip';
+    tag = '👑 VIP';
+    tags = '新客 | VIP';
+  } else if (level === '超级VIP') {
+    tagType = 'vip';
+    tag = '👑 超级VIP';
+    tags = '新客 | 超级VIP';
+  }
+  
+  // 创建新会员对象，与 Mock 数据结构保持一致
   const newMember = {
-    id: members.length + 1,
-    ...req.body,
-    createdAt: new Date().toISOString()
+    id: newId,
+    icon: '👤',
+    name: name.trim(),
+    phone: phone.trim(),
+    totalSpent: 0,
+    lastVisit: '今天',
+    tags: tags,                    // 标签画像
+    tag: tag,
+    tagType: tagType,
+    status: status,
+    level: level,
+    joinDate: new Date().toISOString().split('T')[0],
+    createdAt: new Date().toISOString().split('T')[0],
+    visitCount: 0
   };
+  
+  // 添加到会员列表
   members.push(newMember);
-  res.json({ code: 0, data: newMember, message: '新增成功' });
+  
+  res.json({ 
+    code: 0, 
+    data: newMember, 
+    message: '新增成功' 
+  });
 });
 
 // 更新会员
