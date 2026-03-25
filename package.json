@@ -1,0 +1,21 @@
+{
+  "name": "shrimp-business-api",
+  "version": "1.0.0",
+  "description": "虾店通后端API",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js"
+  },
+  "keywords": ["shrimp", "business", "api"],
+  "author": "虾店通团队",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "body-parser": "^1.20.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

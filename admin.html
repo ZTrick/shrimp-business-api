@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>虾店通 - 后台管理系统</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+    
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    
+    header {
+      background: linear-gradient(135deg, #FF6B35 0%, #FF8F65 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    
+    header h1 { font-size: 24px; margin-bottom: 5px; }
+    header p { font-size: 12px; opacity: 0.9; }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .stat-card .label { font-size: 12px; color: #666; margin-bottom: 8px; }
+    .stat-card .value { font-size: 28px; font-weight: 600; color: #FF6B35; }
+    
+    .section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .section h2 { font-size: 18px; margin-bottom: 15px; border-bottom: 2px solid #FF6B35; padding-bottom: 10px; }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    th {
+      background: #f9f9f9;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    
+    tr:hover { background: #fafafa; }
+    
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    
+    .badge-new { background: #e3f2fd; color: #1976d2; }
+    .badge-old { background: #e8f5e9; color: #388e3c; }
+    .badge-dormant { background: #f5f5f5; color: #666; }
+    .badge-vip { background: #fff3e0; color: #f57c00; }
+    
+    .loading { text-align: center; padding: 40px; color: #999; }
+    .error { color: #d32f2f; padding: 10px; background: #ffebee; border-radius: 4px; }
+    .success { color: #388e3c; padding: 10px; background: #e8f5e9; border-radius: 4px; }
+    
+    button {
+      background: #FF6B35;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    
+    button:hover { background: #E55A25; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🦐 虾店通 - 后台管理系统</h1>
+      <p>实时监控 API 调用 | 管理商家数据 | 查看统计报表</p>
+    </header>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="label">总会员数</div>
+        <div class="value" id="totalMembers">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">新客数</div>
+        <div class="value" id="newMembers">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">老客数</div>
+        <div class="value" id="oldMembers">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">沉睡客数</div>
+        <div class="value" id="dormantMembers">-</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>📊 会员列表</h2>
+      <div id="membersContainer" class="loading">加载中...</div>
+    </div>
+
+    <div class="section">
+      <h2>📢 营销活动</h2>
+      <div id="activitiesContainer" class="loading">加载中...</div>
+    </div>
+
+    <div class="section">
+      <h2>📈 数据看板</h2>
+      <div id="dashboardContainer" class="loading">加载中...</div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3001/api';
+
+    async function loadData() {
+      try {
+        // 加载会员数据
+        const statsRes = await fetch(`${API_BASE}/members/stats`);
+        const statsData = await statsRes.json();
+        if (statsData.code === 0) {
+          document.getElementById('totalMembers').textContent = statsData.data.all;
+          document.getElementById('newMembers').textContent = statsData.data.new;
+          document.getElementById('oldMembers').textContent = statsData.data.old;
+          document.getElementById('dormantMembers').textContent = statsData.data.dormant;
+        }
+
+        // 加载会员列表
+        const membersRes = await fetch(`${API_BASE}/members`);
+        const membersData = await membersRes.json();
+        if (membersData.code === 0) {
+          renderMembers(membersData.data);
+        }
+
+        // 加载活动列表
+        const activitiesRes = await fetch(`${API_BASE}/activities`);
+        const activitiesData = await activitiesRes.json();
+        if (activitiesData.code === 0) {
+          renderActivities(activitiesData.data);
+        }
+
+        // 加载数据看板
+        const dashboardRes = await fetch(`${API_BASE}/data/dashboard`);
+        const dashboardData = await dashboardRes.json();
+        if (dashboardData.code === 0) {
+          renderDashboard(dashboardData.data);
+        }
+      } catch (err) {
+        console.error('加载数据失败:', err);
+        document.getElementById('membersContainer').innerHTML = `<div class="error">连接失败: ${err.message}</div>`;
+      }
+    }
+
+    function renderMembers(members) {
+      const html = `
+        <table>
+          <thead>
+            <tr>
+              <th>姓名</th>
+              <th>手机号</th>
+              <th>消费金额</th>
+              <th>最近访问</th>
+              <th>标签</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${members.map(m => `
+              <tr>
+                <td>${m.name}</td>
+                <td>${m.phone}</td>
+                <td>¥${m.totalSpent}</td>
+                <td>${m.lastVisit}</td>
+                <td><span class="badge badge-${m.tagType}">${m.tag}</span></td>
+                <td>${m.status}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      document.getElementById('membersContainer').innerHTML = html;
+    }
+
+    function renderActivities(activities) {
+      const html = `
+        <table>
+          <thead>
+            <tr>
+              <th>活动名称</th>
+              <th>已发放</th>
+              <th>已核销</th>
+              <th>有效期</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${activities.map(a => `
+              <tr>
+                <td>${a.title}</td>
+                <td>${a.sent}张</td>
+                <td>${a.used}张</td>
+                <td>${a.expireDate}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      document.getElementById('activitiesContainer').innerHTML = html;
+    }
+
+    function renderDashboard(data) {
+      const html = `
+        <table>
+          <thead>
+            <tr>
+              <th>指标</th>
+              <th>数值</th>
+              <th>趋势</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>本周营业额</td>
+              <td>¥${data.revenue.week}</td>
+              <td><span style="color: #27AE60;">↑ ${data.revenue.trend}%</span></td>
+            </tr>
+            <tr>
+              <td>客流</td>
+              <td>${data.customers.week}人</td>
+              <td><span style="color: #27AE60;">↑ ${data.customers.trend}%</span></td>
+            </tr>
+            <tr>
+              <td>客单价</td>
+              <td>¥${data.avgPrice.value}</td>
+              <td><span style="color: #27AE60;">↑ ${data.avgPrice.trend}%</span></td>
+            </tr>
+            <tr>
+              <td>复购率</td>
+              <td>${data.repurchaseRate.value}%</td>
+              <td><span style="color: #27AE60;">↑ ${data.repurchaseRate.trend}%</span></td>
+            </tr>
+            <tr>
+              <td>沉睡率</td>
+              <td>${data.dormantRate.value}%</td>
+              <td><span style="color: #EB5757;">↓ ${Math.abs(data.dormantRate.trend)}%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+      document.getElementById('dashboardContainer').innerHTML = html;
+    }
+
+    // 页面加载时获取数据
+    loadData();
+
+    // 每30秒刷新一次
+    setInterval(loadData, 30000);
+  </script>
+</body>
+</html>
