@@ -51,7 +51,7 @@ router.get('/:id', (req, res) => {
 
 // 新增会员
 router.post('/', (req, res) => {
-  const { name, phone, level } = req.body;
+  const { name, phone, level, tags } = req.body;
   
   // 验证必填字段
   if (!name || !phone) {
@@ -68,16 +68,20 @@ router.post('/', (req, res) => {
   let status = 'new';
   let tag = '🆕 新客';
   let tagType = 'new';
-  let tags = '新客';
+  let memberTags = tags || '新客';
   
   if (level === 'VIP') {
     tagType = 'vip';
     tag = '👑 VIP';
-    tags = '新客 | VIP';
+    if (!tags) {
+      memberTags = '新客 | VIP';
+    }
   } else if (level === '超级VIP') {
     tagType = 'vip';
     tag = '👑 超级VIP';
-    tags = '新客 | 超级VIP';
+    if (!tags) {
+      memberTags = '新客 | 超级VIP';
+    }
   }
   
   // 创建新会员对象，与 Mock 数据结构保持一致
@@ -88,7 +92,7 @@ router.post('/', (req, res) => {
     phone: phone.trim(),
     totalSpent: 0,
     lastVisit: '今天',
-    tags: tags,                    // 标签画像
+    tags: memberTags,                    // 标签画像（包含用户输入的标签）
     tag: tag,
     tagType: tagType,
     status: status,
